@@ -1,0 +1,131 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "./src/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  VENDOR
+  CUSTOMER
+}
+
+enum Status {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum CertificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  DELIVERED
+}
+
+enum Availability {
+  AVAILABLE
+  RENTED
+  UNAVAILABLE
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(CUSTOMER)
+  status    Status   @default(ACTIVE)
+  createdAt DateTime @default(now())
+
+  vendorProfile  VendorProfile?
+  orders         Order[]
+  communityPosts CommunityPost[]
+}
+
+model VendorProfile {
+  id                  String              @id @default(uuid())
+  userId              String              @unique
+  farmName            String
+  certificationStatus CertificationStatus @default(PENDING)
+  farmLocation        String
+
+  user                User                 @relation(fields: [userId], references: [id])
+  produce             Produce[]
+  rentalSpaces        RentalSpace[]
+  sustainabilityCerts SustainabilityCert[]
+  orders              Order[]
+}
+
+model Produce {
+  id                  String              @id @default(uuid())
+  vendorId            String
+  name                String
+  description         String?
+  price               Float
+  category            String
+  certificationStatus CertificationStatus @default(PENDING)
+  availableQuantity   Int                 @default(0)
+  createdAt           DateTime            @default(now())
+
+  vendor VendorProfile @relation(fields: [vendorId], references: [id])
+  orders Order[]
+}
+
+model RentalSpace {
+  id           String       @id @default(uuid())
+  vendorId     String
+  location     String
+  size         Float
+  price        Float
+  availability Availability @default(AVAILABLE)
+  createdAt    DateTime     @default(now())
+
+  vendor VendorProfile @relation(fields: [vendorId], references: [id])
+}
+
+model Order {
+  id        String      @id @default(uuid())
+  userId    String
+  produceId String
+  vendorId  String
+  status    OrderStatus @default(PENDING)
+  orderDate DateTime    @default(now())
+
+  user    User          @relation(fields: [userId], references: [id])
+  produce Produce       @relation(fields: [produceId], references: [id])
+  vendor  VendorProfile @relation(fields: [vendorId], references: [id])
+}
+
+model CommunityPost {
+  id          String   @id @default(uuid())
+  userId      String
+  postContent String
+  postDate    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model SustainabilityCert {
+  id                String   @id @default(uuid())
+  vendorId          String
+  certifyingAgency  String
+  certificationDate DateTime
+
+  vendor VendorProfile @relation(fields: [vendorId], references: [id])
+}
+
